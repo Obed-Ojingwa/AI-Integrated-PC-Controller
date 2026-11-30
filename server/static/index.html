@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E2428">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>PC Controller</title>
+<style>
+:root{
+  --ink:#0E2428; --panel:#163338; --panel2:#1D4046; --line:#2A525A;
+  --text:#E6F0EC; --dim:#8FB0AB; --signal:#F2C14E; --alert:#FF6F61; --ok:#6FD6A5;
+  --font:"Segoe UI Variable Display","SF Pro Display",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--ink);color:var(--text);font:16px/1.4 var(--font);display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top,0)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:var(--panel2);border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+button:active{filter:brightness(1.2)}
+button.primary{background:var(--signal);color:#2B2208}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.danger{background:transparent;border:1px solid var(--alert);color:var(--alert)}
+button:disabled{opacity:.35}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+input[type=text],textarea{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px}
+textarea{resize:none}
+
+header{display:flex;align-items:center;gap:12px;padding:14px 18px 10px}
+header h1{font-size:22px;font-weight:650;letter-spacing:-.01em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--alert);flex:none}
+.dot.on{background:var(--ok)}
+header small{color:var(--dim);font-size:13px}
+
+main{flex:1;overflow-y:auto;padding:4px 18px 24px}
+section{display:none}
+section.active{display:block}
+h2{font-size:15px;font-weight:600;color:var(--dim);margin:22px 0 10px}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--panel);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:30px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat span{color:var(--dim);font-size:13px}
+.bar{height:4px;background:var(--panel2);border-radius:2px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--signal);transition:width .4s}
+
+.power{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hold{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+  background:transparent;border:1px solid var(--alert);color:var(--alert);min-height:56px;border-radius:12px}
+.hold span{position:relative;z-index:1}
+.hold::before{content:"";position:absolute;inset:0;background:var(--alert);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+.hold.holding::before{transform:scaleX(1);transition:transform 1.1s linear}
+.hold.holding{color:#2A0B08}
+.hint{color:var(--dim);font-size:13px;margin-top:8px}
+#cancelBar{display:none;margin-top:12px;background:var(--panel);border:1px solid var(--alert);border-radius:12px;padding:12px 14px;align-items:center;gap:12px}
+#cancelBar.show{display:flex}
+#cancelBar p{flex:1}
+
+.row{display:flex;gap:8px;align-items:center}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:12px;padding:10px 12px}
+.item .t{flex:1;min-width:0}
+.item .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .t small{color:var(--dim)}
+.item button{min-height:36px;padding:0 12px;font-size:14px}
+.empty{color:var(--dim);padding:14px 2px}
+
+#feed{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.msg{background:var(--panel);border-radius:12px;padding:10px 12px}
+.msg.me{background:var(--signal);color:#2B2208;align-self:flex-end;max-width:88%;font-weight:600}
+.msg small{display:block;color:var(--dim);margin-top:2px}
+.msg.ok{border-left:3px solid var(--ok)}
+.msg.bad{border-left:3px solid var(--alert)}
+.msg b{font-weight:600}
+.live{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:10px;display:none}
+.composer{position:sticky;bottom:0;background:var(--ink);padding:10px 0 4px;margin-top:14px}
+.composer .row{margin-top:8px;justify-content:space-between}
+label.sw{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:14px}
+
+.screen{width:100%;border-radius:12px;border:1px solid var(--line);display:block;background:var(--panel);min-height:120px}
+.seg{display:flex;background:var(--panel);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;background:transparent;min-height:36px;font-size:14px;color:var(--dim)}
+.seg button.sel{background:var(--panel2);color:var(--text)}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.keys button{min-height:40px;font-size:14px;padding:0}
+
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{background:transparent;border-radius:0;min-height:56px;color:var(--dim);font-size:13px;font-weight:500;
+  display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.active{color:var(--signal)}
+
+.sheet{position:fixed;inset:0;background:rgba(5,15,17,.7);display:none;align-items:flex-end;z-index:10}
+.sheet.show{display:flex}
+.sheet .card{background:var(--panel);width:100%;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0));animation:up .2s}
+.sheet .card p{margin:6px 0 16px}
+.sheet .row button{flex:1}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--text);color:var(--ink);padding:10px 16px;
+  border-radius:20px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90%}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <i class="dot" id="dot"></i>
+  <h1 id="host">PC Controller</h1>
+  <small id="uptime"></small>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section id="home" class="active">
+    <div class="stats" id="stats"></div>
+    <h2>Power</h2>
+    <div class="power">
+      <button class="ghost" id="lock">Lock</button>
+      <button class="hold" data-act="sleep"><span>Hold to sleep</span></button>
+      <button class="hold" data-act="restart"><span>Hold to restart</span></button>
+      <button class="hold" data-act="shutdown"><span>Hold to shut down</span></button>
+    </div>
+    <p class="hint">Holding for a second prevents accidental taps. Shutdown starts a 10-second countdown you can cancel.</p>
+    <div id="cancelBar"><p>Shutting down soon…</p><button class="primary" id="cancelPower">Cancel</button></div>
+  </section>
+
+  <!-- APPS -->
+  <section id="apps">
+    <h2>Open an app</h2>
+    <div class="row"><input type="text" id="appName" placeholder="Name, e.g. Chrome or Notepad" autocapitalize="off"><button class="primary" id="openApp">Open</button></div>
+    <h2>Running windows</h2>
+    <div class="list" id="wins"></div>
+    <h2>Background processes by memory</h2>
+    <div class="list" id="procs"></div>
+  </section>
+
+  <!-- AGENT -->
+  <section id="agent">
+    <p class="hint" id="model">Connecting…</p>
+    <img class="live" id="live" alt="Current PC screen">
+    <div id="feed"></div>
+    <div class="composer">
+      <textarea id="task" rows="2" placeholder="Tell the agent what to do, e.g. Open Chrome and search for the weather in Warri"></textarea>
+      <div class="row">
+        <label class="sw"><input type="checkbox" id="stepMode"> Approve every step</label>
+        <span><button class="danger" id="stop" style="display:none">Stop</button> <button class="primary" id="run">Run</button></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN -->
+  <section id="screen">
+    <h2>Tap the screen to click</h2>
+    <img class="screen" id="shot" alt="PC screen">
+    <div class="seg" style="margin-top:10px" id="mode">
+      <button class="sel" data-k="click">Click</button><button data-k="double_click">Double</button><button data-k="right_click">Right</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="ghost" id="refresh" style="flex:1">Refresh</button>
+      <label class="sw"><input type="checkbox" id="auto"> Auto</label>
+      <button class="ghost" id="up">▲</button><button class="ghost" id="down">▼</button>
+    </div>
+    <div class="row" style="margin-top:10px"><input type="text" id="typeBox" placeholder="Type into the focused field"><button class="primary" id="typeSend">Send</button></div>
+    <div class="keys" id="keys">
+      <button data-k="enter">Enter</button><button data-k="esc">Esc</button><button data-k="tab">Tab</button><button data-k="backspace">⌫</button>
+      <button data-k="alt+tab">Alt+Tab</button><button data-k="win">Win</button><button data-k="win+d">Desktop</button><button data-k="ctrl+w">Close tab</button>
+    </div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-tab="home" class="active"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.8a8 8 0 1 0 11.2 0"/></svg>Home</button>
+  <button data-tab="apps"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>Apps</button>
+  <button data-tab="agent"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Agent</button>
+  <button data-tab="screen"><svg viewBox="0 0 24 24"><path d="M5 3l14 9-6 1.5L10 20z"/></svg>Screen</button>
+</nav>
+
+<div class="sheet" id="sheet"><div class="card">
+  <b>Allow this action?</b><p id="sheetText"></p>
+  <div class="row"><button class="ghost" id="deny">Deny</button><button class="primary" id="allow">Allow</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === 'class' ? el.className = v : k.startsWith('on') ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v);
+  el.append(...kids.flat().filter(x => x != null)); return el;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400); }
+
+// ---- token ----
+const hash = new URLSearchParams(location.hash.slice(1));
+if (hash.get('t')) { localStorage.setItem('pcc_token', hash.get('t')); history.replaceState(null, '', location.pathname); }
+let TOKEN = localStorage.getItem('pcc_token') || '';
+function askToken() {
+  const t = prompt('Paste your access token (shown in the PC terminal and in .env)');
+  if (t) { localStorage.setItem('pcc_token', t.trim()); location.reload(); }
+}
+if (!TOKEN) askToken();
+
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { localStorage.removeItem('pcc_token'); askToken(); throw new Error('Wrong token'); }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+}
+const shotUrl = () => `/api/screenshot.jpg?token=${encodeURIComponent(TOKEN)}&t=${Date.now()}`;
+
+// ---- tabs ----
+let tab = 'home';
+$('#nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tab = b.dataset.tab;
+  $$('nav button').forEach(x => x.classList.toggle('active', x === b));
+  $$('section').forEach(s => s.classList.toggle('active', s.id === tab));
+  onTab();
+});
+function onTab() {
+  if (tab === 'home') loadStats();
+  if (tab === 'apps') loadApps();
+  if (tab === 'screen') refreshShot();
+}
+
+// ---- home ----
+async function loadStats() {
+  try {
+    const s = await api('/api/status');
+    $('#host').textContent = s.host;
+    const h2 = Math.floor(s.uptime_min / 60);
+    $('#uptime').textContent = `up ${h2 ? h2 + 'h ' : ''}${s.uptime_min % 60}m`;
+    const card = (label, val, sub) => h('div', { class: 'stat' }, h('b', {}, val + '%'), h('span', {}, label + (sub ? ' · ' + sub : '')), h('div', { class: 'bar' }, h('i', { style: `width:${val}%` })));
+    const cards = [card('CPU', s.cpu), card('Memory', s.ram, `${s.ram_used_gb} / ${s.ram_total_gb} GB`), card('Disk', s.disk)];
+    if (s.battery) cards.push(card('Battery', s.battery.percent, s.battery.plugged ? 'charging' : 'on battery'));
+    $('#stats').replaceChildren(...cards);
+  } catch (e) { /* offline handled by dot */ }
+}
+setInterval(() => { if (tab === 'home' && !document.hidden) loadStats(); }, 4000);
+
+function holdButton(btn, ms, fire) {
+  let t;
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.classList.add('holding'); t = setTimeout(() => { btn.classList.remove('holding'); fire(); }, ms); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, () => { clearTimeout(t); btn.classList.remove('holding'); }));
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+let cancelTimer;
+$$('.hold').forEach(b => holdButton(b, 1100, async () => {
+  const act = b.dataset.act;
+  try {
+    await api('/api/power', { action: act, delay: 10 });
+    if (act === 'shutdown' || act === 'restart') {
+      $('#cancelBar p').textContent = act === 'shutdown' ? 'Shutting down in 10 seconds…' : 'Restarting in 10 seconds…';
+      $('#cancelBar').classList.add('show'); clearTimeout(cancelTimer); cancelTimer = setTimeout(() => $('#cancelBar').classList.remove('show'), 11000);
+    } else toast('PC is going to sleep');
+  } catch (e) { toast(e.message); }
+}));
+$('#lock').onclick = () => api('/api/power', { action: 'lock' }).then(() => toast('Locked')).catch(e => toast(e.message));
+$('#cancelPower').onclick = () => api('/api/power', { action: 'cancel' }).then(() => { $('#cancelBar').classList.remove('show'); toast('Cancelled'); }).catch(e => toast(e.message));
+
+// ---- apps ----
+async function loadApps() {
+  try {
+    const [wins, procs] = await Promise.all([api('/api/windows'), api('/api/processes')]);
+    $('#wins').replaceChildren(...(wins.length ? wins.map(w => h('div', { class: 'item' },
+      h('div', { class: 't' }, h('b', {}, w.title), h('small', {}, w.active ? 'In front' : w.minimized ? 'Minimized' : 'Open')),
+      h('button', { onclick: () => api('/api/windows/focus', { title: w.title }).then(() => toast('Brought to front')).then(loadApps) }, 'Show'),
+      h('button', { class: 'danger', onclick: () => api('/api/windows/close', { title: w.title }).then(() => setTimeout(loadApps, 600)) }, 'Close')))
+      : [h('p', { class: 'empty' }, 'No visible windows.')]));
+    $('#procs').replaceChildren(...procs.map(p => h('div', { class: 'item' },
+      h('div', { class: 't' }, h('b', {}, p.name), h('small', {}, `${p.mb} MB${p.count > 1 ? ' · ' + p.count + ' processes' : ''}`)),
+      p.protected ? null : h('button', { class: 'danger', onclick: () => confirm(`End ${p.name}? Unsaved work in it is lost.`) && api('/api/processes/kill', { name: p.name }).then(() => { toast('Ended'); loadApps(); }).catch(e => toast(e.message)) }, 'End'))));
+  } catch (e) { toast(e.message); }
+}
+$('#openApp').onclick = () => { const n = $('#appName').value.trim(); if (!n) return; api('/api/apps/open', { name: n }).then(() => { toast('Opening ' + n); $('#appName').value = ''; setTimeout(loadApps, 2500); }).catch(e => toast(e.message)); };
+
+// ---- agent (websocket) ----
+let ws, running = false, retry = 0;
+function setRunning(v) { running = v; $('#stop').style.display = v ? '' : 'none'; $('#run').disabled = v; }
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?token=${encodeURIComponent(TOKEN)}`);
+  ws.onopen = () => { retry = 0; $('#dot').classList.add('on'); onTab(); };
+  ws.onclose = () => { $('#dot').classList.remove('on'); setTimeout(connect, Math.min(1000 * 2 ** retry++, 10000)); };
+  ws.onmessage = e => handle(JSON.parse(e.data));
+}
+const fmt = a => ({
+  open_app: `Open ${a.name}`, focus_window: `Switch to “${a.title}”`, click: `Click at ${a.x}, ${a.y}`, double_click: `Double-click at ${a.x}, ${a.y}`,
+  right_click: `Right-click at ${a.x}, ${a.y}`, type: `Type “${a.text}”`, key: `Press ${a.keys}`, scroll: `Scroll ${a.dy < 0 ? 'down' : 'up'}`, wait: `Wait ${a.seconds}s`,
+}[a.type] || JSON.stringify(a));
+function add(cls, ...kids) { const m = h('div', { class: 'msg ' + cls }, ...kids); $('#feed').append(m); m.scrollIntoView({ block: 'end', behavior: 'smooth' }); }
+function updateLive() { setTimeout(() => { const i = $('#live'); i.style.display = 'block'; i.src = shotUrl(); }, 1200); }
+function handle(m) {
+  if (m.type === 'hello') {
+    setRunning(m.running);
+    $('#model').textContent = m.setup_error ? m.setup_error : `AI: ${m.model}`;
+    if (m.setup_error) add('bad', h('b', {}, 'Agent not configured'), h('small', {}, m.setup_error));
+  } else if (m.type === 'started') { add('me', m.text); setRunning(true); }
+  else if (m.type === 'step') { add('', h('b', {}, fmt(m.action)), h('small', {}, m.thought)); updateLive(); }
+  else if (m.type === 'approval') { $('#sheetText').textContent = fmt(m.action); $('#sheet').dataset.id = m.id; $('#sheet').classList.add('show'); }
+  else if (m.type === 'done') { add('ok', h('b', {}, 'Done'), h('small', {}, m.summary)); setRunning(false); updateLive(); }
+  else if (m.type === 'failed') { add('bad', h('b', {}, 'Could not finish'), h('small', {}, m.reason)); setRunning(false); }
+  else if (m.type === 'stopped') { add('bad', h('b', {}, 'Stopped'), m.reason ? h('small', {}, m.reason) : null); setRunning(false); $('#sheet').classList.remove('show'); }
+  else if (m.type === 'error') { add('bad', h('b', {}, 'Error'), h('small', {}, m.message)); setRunning(false); }
+  else if (m.type === 'info') toast(m.message);
+}
+$('#run').onclick = () => { const t = $('#task').value.trim(); if (!t) return; ws.send(JSON.stringify({ type: 'task', text: t, step_mode: $('#stepMode').checked })); $('#task').value = ''; };
+$('#stop').onclick = () => ws.send(JSON.stringify({ type: 'stop' }));
+const answer = ok => { ws.send(JSON.stringify({ type: 'approve', id: $('#sheet').dataset.id, ok })); $('#sheet').classList.remove('show'); };
+$('#allow').onclick = () => answer(true); $('#deny').onclick = () => answer(false);
+
+// ---- screen ----
+let clickKind = 'click', autoTimer;
+function refreshShot() { $('#shot').src = shotUrl(); }
+$('#shot').addEventListener('click', e => {
+  const r = e.target.getBoundingClientRect();
+  api('/api/input', { kind: clickKind, x: Math.round((e.clientX - r.left) / r.width * 1000), y: Math.round((e.clientY - r.top) / r.height * 1000) }).then(() => setTimeout(refreshShot, 700)).catch(e => toast(e.message));
+});
+$('#mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; clickKind = b.dataset.k; $$('#mode button').forEach(x => x.classList.toggle('sel', x === b)); });
+$('#refresh').onclick = refreshShot;
+$('#auto').onchange = e => { clearInterval(autoTimer); if (e.target.checked) autoTimer = setInterval(() => { if (tab === 'screen' && !document.hidden) refreshShot(); }, 2000); };
+const input = body => api('/api/input', body).then(() => setTimeout(refreshShot, 600)).catch(e => toast(e.message));
+$('#up').onclick = () => input({ kind: 'scroll', dy: 400 }); $('#down').onclick = () => input({ kind: 'scroll', dy: -400 });
+$('#typeSend').onclick = () => { const t = $('#typeBox').value; if (t) { input({ kind: 'type', text: t }); $('#typeBox').value = ''; } };
+$('#keys').addEventListener('click', e => { const b = e.target.closest('button'); if (b) input({ kind: 'key', keys: b.dataset.k }); });
+
+connect(); loadStats();
+</script>
+</body>
+</html>
