@@ -33,7 +33,7 @@ PROVIDERS = {
     "gemini": {
         "base": "https://generativelanguage.googleapis.com/v1beta/openai",
         "key_env": "GEMINI_API_KEY",
-        "model": "gemini-2.5-flash",
+        "model": "gemini-3.8-flash",
     },
     "groq": {
         "base": "https://api.groq.com/openai/v1",
